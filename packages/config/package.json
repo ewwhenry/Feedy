@@ -1,0 +1,17 @@
+{
+  "name": "@feedy/config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig/base": "./tsconfig.base.json",
+    "./tsconfig/bot": "./tsconfig.bot.json",
+    "./tsconfig/server": "./tsconfig.server.json",
+    "./tsconfig/website": "./tsconfig.website.json"
+  },
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.bot.json",
+    "tsconfig.server.json",
+    "tsconfig.website.json"
+  ]
+}

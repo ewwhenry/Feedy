@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Guild {
+  id        String      @id
+  name      String
+  config    GuildConfig?
+  invites   Invite[]
+  socialFeeds SocialFeed[]
+  twitchStreamers TwitchStreamer[]
+  githubTrackers GitHubTracker[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GuildConfig {
+  id        String  @id @default(cuid())
+  guildId   String  @unique
+  guild     Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  welcomeEnabled       Boolean  @default(true)
+  welcomeChannelId     String?
+  welcomeMessage       String?
+  welcomeBackgroundUrl String?
+  twitchStreamerLimit  Int      @default(5)
+  githubTrackerLimit   Int      @default(5)
+  leaveEnabled         Boolean  @default(true)
+  leaveChannelId       String?
+  leaveMessage         String?
+  leaveBackgroundUrl   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SocialFeed {
+  id             String   @id @default(cuid())
+  guildId        String
+  guild          Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  platform       String
+  accountHandle  String
+  channelId      String
+  lastFetchedAt  DateTime?
+  lastPostId     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, platform, accountHandle])
+}
+
+model TwitchStreamer {
+  id           String          @id @default(cuid())
+  guildId      String
+  guild        Guild           @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  streamerName String
+  channelId    String
+  message      String?
+  isLive       Boolean         @default(false)
+  lastLiveAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, streamerName])
+}
+
+model GitHubTracker {
+  id            String   @id @default(cuid())
+  guildId       String
+  guild         Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  username      String
+  channelId     String
+  eventTypes    String[]
+  message       String?
+  lastEventId   String?
+  lastCheckedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, username])
+}
+
+model Invite {
+  id        String      @id @default(cuid())
+  guildId   String
+  guild     Guild       @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  code      String
+  inviterId String
+  useCount  Int         @default(0)
+  uses      InviteUse[]
+  isTemporary Boolean  @default(false)
+  maxAge    Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, code])
+}
+
+model InviteUse {
+  id        String   @id @default(cuid())
+  inviteId  String
+  invite    Invite   @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  userId    String
+  joinedAt  DateTime @default(now())
+}
+
+model User {
+  id        String   @id
+  username  String
+  avatar    String?
+  lastLogin DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
