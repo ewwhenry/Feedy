@@ -25,16 +25,23 @@ model GuildConfig {
   guildId   String  @unique
   guild     Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
-  welcomeEnabled       Boolean  @default(true)
-  welcomeChannelId     String?
-  welcomeMessage       String?
-  welcomeBackgroundUrl String?
-  twitchStreamerLimit  Int      @default(5)
-  githubTrackerLimit   Int      @default(5)
-  leaveEnabled         Boolean  @default(true)
-  leaveChannelId       String?
-  leaveMessage         String?
-  leaveBackgroundUrl   String?
+  welcomeEnabled          Boolean  @default(true)
+  welcomeChannelId        String?
+  welcomeMessage          String?
+  welcomeBackgroundUrl    String?
+  welcomeBackgroundColor  String   @default("#5865f2")
+  welcomeBackgroundColorEnd String @default("#4752c4")
+  welcomeTextColor        String   @default("#ffffff")
+  welcomeLayout           String?
+  twitchStreamerLimit     Int      @default(5)
+  githubTrackerLimit      Int      @default(5)
+  leaveEnabled            Boolean  @default(true)
+  leaveChannelId          String?
+  leaveMessage            String?
+  leaveBackgroundUrl      String?
+  levelingEnabled         Boolean  @default(true)
+  levelUpChannelId        String?
+  levelUpMessage          String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -122,4 +129,32 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model GuildMember {
+  id        String   @id @default(cuid())
+  guildId   String
+  userId    String
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  lastXpAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, userId])
+  @@index([guildId, xp])
+}
+
+model LevelReward {
+  id        String   @id @default(cuid())
+  guildId   String
+  level     Int
+  roleId    String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, level])
+  @@index([guildId])
 }

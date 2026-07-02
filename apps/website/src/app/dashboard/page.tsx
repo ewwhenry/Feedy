@@ -56,7 +56,8 @@ function DashboardContent() {
 
   return (
     <main style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1rem" }}>
-      <h1>Your Servers</h1>
+      <h1 style={{ color: "#ffffff" }}>Your Servers</h1>
+      {guilds.length === 0 && <p style={{ color: "#a0a0b0" }}>No servers found. Make sure the bot is in your server.</p>}
       <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}>
         {guilds.map((guild) => (
           <a
@@ -67,11 +68,15 @@ function DashboardContent() {
               alignItems: "center",
               gap: "1rem",
               padding: "1rem",
-              border: "1px solid #e0e0e0",
+              border: "1px solid #313338",
               borderRadius: 8,
               textDecoration: "none",
-              color: "inherit",
+              color: "#e0e0e0",
+              background: "#2b2d31",
+              transition: "border-color 0.15s",
             }}
+            onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#5865f2")}
+            onMouseLeave={(e) => (e.currentTarget.style.borderColor = "#313338")}
           >
             <img
               src={getDiscordGuildIcon(guild)}

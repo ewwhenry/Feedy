@@ -13,8 +13,8 @@ export default function Home() {
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "4rem 1rem", textAlign: "center" }}>
-      <h1 style={{ fontSize: "3rem", marginBottom: "0.5rem" }}>Feedy</h1>
-      <p style={{ fontSize: "1.2rem", color: "#666", marginBottom: "2rem" }}>
+      <h1 style={{ fontSize: "3rem", marginBottom: "0.5rem", color: "#ffffff" }}>Feedy</h1>
+      <p style={{ fontSize: "1.2rem", color: "#a0a0b0", marginBottom: "2rem" }}>
         Welcome messages, invite tracking, and social media feeds for your Discord server.
       </p>
       <button
@@ -28,6 +28,7 @@ export default function Home() {
           borderRadius: 8,
           fontSize: "1.1rem",
           cursor: "pointer",
+          fontWeight: 600,
         }}
       >
         Login with Discord

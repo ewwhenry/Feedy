@@ -1,5 +1,7 @@
 import { Client, GuildMember, EmbedBuilder } from "discord.js"
 import { getDb } from "@feedy/database"
+import { createDefaultWelcomeLayout } from "@feedy/shared"
+import type { WelcomeLayout } from "@feedy/shared"
 import { generateWelcomeImage } from "../services/welcomeImage.js"
 import { trackInviteUsed } from "../services/inviteTracker.js"
 import { log } from "../utils/logger.js"
@@ -27,11 +29,34 @@ export async function onGuildMemberAdd(client: Client, member: GuildMember) {
         let imageBuffer: Buffer | null = null
 
         if (member.user.avatarURL()) {
+          let layout: WelcomeLayout
+          if (config.welcomeLayout) {
+            try {
+              layout = JSON.parse(config.welcomeLayout)
+            } catch {
+              layout = createDefaultWelcomeLayout()
+            }
+          } else {
+            layout = createDefaultWelcomeLayout()
+            if (config.welcomeBackgroundUrl) {
+              layout.background = { type: "image", imageUrl: config.welcomeBackgroundUrl }
+            } else {
+              layout.background = {
+                type: "gradient",
+                color: config.welcomeBackgroundColor,
+                colorEnd: config.welcomeBackgroundColorEnd,
+              }
+            }
+            const titleEl = layout.elements.find((e) => e.id === "title")
+            if (titleEl) titleEl.color = config.welcomeTextColor
+          }
+
           imageBuffer = await generateWelcomeImage({
             username: member.user.username,
             avatarUrl: member.user.avatarURL()!,
             guildName: member.guild.name,
             memberCount: member.guild.memberCount,
+            layout,
           })
         }
 

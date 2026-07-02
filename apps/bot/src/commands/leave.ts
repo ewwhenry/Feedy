@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags } from "discord.js"
+import { SlashCommandBuilder, ChatInputCommandInteraction, MessageFlags, PermissionFlagsBits } from "discord.js"
 import { getDb } from "@feedy/database"
 import { Command } from "./command.js"
 
@@ -6,9 +6,10 @@ export class LeaveCommand extends Command {
   builder = new SlashCommandBuilder()
     .setName("leave")
     .setDescription("Configure leave messages")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((sub) =>
       sub
-        .setName("set")
+        .setName("channel")
         .setDescription("Set leave channel")
         .addChannelOption((opt) =>
           opt.setName("channel").setDescription("The channel for leave messages").setRequired(true)
@@ -22,23 +23,32 @@ export class LeaveCommand extends Command {
           opt.setName("text").setDescription("Message template (use {user}, {server})").setRequired(true)
         )
     )
+    .addSubcommand((sub) =>
+      sub
+        .setName("toggle")
+        .setDescription("Enable or disable leave messages")
+        .addBooleanOption((opt) =>
+          opt.setName("enabled").setDescription("Enable or disable").setRequired(true)
+        )
+    )
 
   async execute(interaction: ChatInputCommandInteraction) {
     const subcommand = interaction.options.getSubcommand()
     const db = getDb()
+    const guildId = interaction.guildId!
 
-    if (subcommand === "set") {
+    await db.guild.upsert({
+      where: { id: guildId },
+      create: { id: guildId, name: interaction.guild!.name },
+      update: { name: interaction.guild!.name },
+    })
+
+    if (subcommand === "channel") {
       const channel = interaction.options.getChannel("channel", true)
 
-      await db.guild.upsert({
-        where: { id: interaction.guildId! },
-        create: { id: interaction.guildId!, name: interaction.guild!.name },
-        update: { name: interaction.guild!.name },
-      })
-
       await db.guildConfig.upsert({
-        where: { guildId: interaction.guildId! },
-        create: { guildId: interaction.guildId!, leaveChannelId: channel.id, leaveEnabled: true },
+        where: { guildId },
+        create: { guildId, leaveChannelId: channel.id, leaveEnabled: true },
         update: { leaveChannelId: channel.id, leaveEnabled: true },
       })
 
@@ -49,19 +59,26 @@ export class LeaveCommand extends Command {
     if (subcommand === "message") {
       const text = interaction.options.getString("text", true)
 
-      await db.guild.upsert({
-        where: { id: interaction.guildId! },
-        create: { id: interaction.guildId!, name: interaction.guild!.name },
-        update: { name: interaction.guild!.name },
-      })
-
       await db.guildConfig.upsert({
-        where: { guildId: interaction.guildId! },
-        create: { guildId: interaction.guildId!, leaveMessage: text },
+        where: { guildId },
+        create: { guildId, leaveMessage: text },
         update: { leaveMessage: text },
       })
 
       await interaction.reply({ content: "Leave message template updated!", flags: MessageFlags.Ephemeral })
+      return
+    }
+
+    if (subcommand === "toggle") {
+      const enabled = interaction.options.getBoolean("enabled", true)
+
+      await db.guildConfig.upsert({
+        where: { guildId },
+        create: { guildId, leaveEnabled: enabled },
+        update: { leaveEnabled: enabled },
+      })
+
+      await interaction.reply({ content: `Leave messages ${enabled ? "enabled" : "disabled"}.`, flags: MessageFlags.Ephemeral })
     }
   }
 }

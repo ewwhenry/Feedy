@@ -4,9 +4,11 @@ import { onGuildMemberRemove } from "./guildMemberRemove.js"
 import { onInviteCreate } from "./inviteCreate.js"
 import { onInviteDelete } from "./inviteDelete.js"
 import { onGuildCreate } from "./guildCreate.js"
+import { registerMessageXp } from "./messageCreate.js"
 import { log } from "../utils/logger.js"
 
 export function registerEvents(client: Client) {
+  registerMessageXp(client)
   client.on(Events.ClientReady, () => {
     log("info", `Logged in as ${client.user!.tag}`)
   })

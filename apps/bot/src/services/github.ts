@@ -29,6 +29,10 @@ const EVENT_LABELS: Record<string, string> = {
   GollumEvent: "Wiki updated",
 }
 
+function safeUrl(url: string | undefined | null): string {
+  return url?.startsWith("http") ? url : ""
+}
+
 const EVENT_COLORS: Record<string, number> = {
   PushEvent: 0x2ea043,
   WatchEvent: 0xe3b341,
@@ -83,11 +87,18 @@ export class GitHubService {
     )
 
     if (!resp.ok) {
-      log("warn", `GitHub API for @${username} returned ${resp.status}`)
+      const body = await resp.text().catch(() => "")
+      log("warn", `GitHub API for @${username} returned ${resp.status}`, { body: body.slice(0, 200) })
       return []
     }
 
-    return resp.json() as Promise<GitHubEvent[]>
+    const data = await resp.json()
+    if (!Array.isArray(data)) {
+      log("warn", `GitHub API for @${username} returned non-array response`, { body: JSON.stringify(data).slice(0, 200) })
+      return []
+    }
+
+    return data as GitHubEvent[]
   }
 
   async poll() {
@@ -140,26 +151,36 @@ export class GitHubService {
     newEvents.reverse()
 
     for (const event of newEvents) {
-      const embed = this.buildEmbed(event, tracker.message)
-      if (!embed) continue
-      await channel.send({ embeds: [embed] })
+      try {
+        const embed = this.buildEmbed(event, tracker.message)
+        if (!embed) continue
+        await channel.send({ embeds: [embed] })
+      } catch (err) {
+        log("error", `Failed to send GitHub event ${event.type} for @${event.actor.login}`, {
+          error: String(err),
+          repo: event.repo?.name,
+          eventId: event.id,
+        })
+      }
     }
 
     const db = getDb()
     await db.gitHubTracker.update({
       where: { id: tracker.id },
-      data: { lastEventId: newEvents[0].id, lastCheckedAt: new Date() },
+      data: { lastEventId: events[0].id, lastCheckedAt: new Date() },
     })
 
     log("info", `Posted ${newEvents.length} GitHub events for @${tracker.username}`)
   }
 
   private buildEmbed(event: GitHubEvent, customMessage: string | null): EmbedBuilder | null {
+    if (!event.actor?.login || !event.repo?.name) return null
+
     const embed = new EmbedBuilder()
       .setColor(EVENT_COLORS[event.type] ?? 0x6e7681)
       .setAuthor({
         name: event.actor.login,
-        url: `https://github.com/${event.actor.login}`,
+        url: safeUrl(`https://github.com/${event.actor.login}`),
         iconURL: event.actor.avatar_url,
       })
       .setFooter({ text: event.type })
@@ -193,38 +214,44 @@ export class GitHubService {
 
       case "IssuesEvent": {
         const issue = event.payload.issue
+        if (!issue) return null
         embed
-          .setTitle(`${event.payload.action === "closed" ? "✅" : "🐛"} ${issue.title}`)
-          .setURL(issue.html_url)
+          .setTitle(`${event.payload.action === "closed" ? "✅" : "🐛"} ${issue.title ?? ""}`)
+          .setURL(safeUrl(issue.html_url))
           .setDescription(`Issue in [${event.repo.name}](${repoUrl})\n\n${(issue.body ?? "").slice(0, 300)}`)
         break
       }
 
       case "IssueCommentEvent": {
         const comment = event.payload.comment
+        const issue = event.payload.issue
+        if (!comment) return null
         embed
-          .setTitle(`💬 Comment on ${event.payload.issue.title}`)
-          .setURL(comment.html_url)
+          .setTitle(`💬 Comment on ${issue?.title ?? "issue"}`)
+          .setURL(safeUrl(comment.html_url))
           .setDescription(`In [${event.repo.name}](${repoUrl})\n\n${(comment.body ?? "").slice(0, 300)}`)
         break
       }
 
       case "PullRequestEvent": {
         const pr = event.payload.pull_request
+        if (!pr) return null
         const action = event.payload.action ?? "opened"
         embed
           .setTitle(action === "closed" && pr.merged ? `✅ Merged PR #${pr.number}` : `📋 ${action} PR #${pr.number}`)
-          .setURL(pr.html_url)
-          .setDescription(`[${pr.title}](${pr.html_url}) in [${event.repo.name}](${repoUrl})`)
+          .setURL(safeUrl(pr.html_url))
+          .setDescription(`[${pr.title ?? ""}](${pr.html_url ?? repoUrl}) in [${event.repo.name}](${repoUrl})`)
         break
       }
 
       case "PullRequestReviewEvent": {
         const review = event.payload.review
+        const pr = event.payload.pull_request
+        if (!review || !pr) return null
         embed
-          .setTitle(`👁 Reviewed PR #${event.payload.pull_request.number}`)
-          .setURL(review.html_url)
-          .setDescription(`[${event.payload.pull_request.title}](${review.html_url}) in [${event.repo.name}](${repoUrl})`)
+          .setTitle(`👁 Reviewed PR #${pr.number}`)
+          .setURL(safeUrl(review.html_url))
+          .setDescription(`[${pr.title ?? ""}](${review.html_url ?? repoUrl}) in [${event.repo.name}](${repoUrl})`)
         break
       }
 
@@ -245,7 +272,7 @@ export class GitHubService {
       case "ForkEvent":
         embed
           .setTitle(`🍴 Forked ${event.repo.name}`)
-          .setURL(event.payload.forkee?.html_url ?? repoUrl)
+          .setURL(safeUrl(event.payload.forkee?.html_url) || repoUrl)
           .setDescription(`Forked to [${event.payload.forkee?.full_name}](${event.payload.forkee?.html_url})`)
         break
 
@@ -253,7 +280,7 @@ export class GitHubService {
         const release = event.payload.release
         embed
           .setTitle(`🚀 ${release.name ?? release.tag_name}`)
-          .setURL(release.html_url)
+          .setURL(safeUrl(release?.html_url))
           .setDescription(`Release in [${event.repo.name}](${repoUrl})\n\n${(release.body ?? "").slice(0, 300)}`)
         break
       }

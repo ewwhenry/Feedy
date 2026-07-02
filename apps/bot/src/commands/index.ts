@@ -9,6 +9,11 @@ import { RecentPostsCommand } from "./recentposts.js"
 import { DebugCommand } from "./debug.js"
 import { TwitchCommand } from "./twitch.js"
 import { GitHubCommand } from "./github.js"
+import { RankCommand } from "./rank.js"
+import { LeaderboardCommand } from "./leaderboard.js"
+import { LevelRewardCommand } from "./levelreward.js"
+import { LevelSettingsCommand } from "./levelsettings.js"
+import { ManageLevelsCommand } from "./managelevels.js"
 import type { Command } from "./command.js"
 
 const commands: Command[] = [
@@ -20,6 +25,11 @@ const commands: Command[] = [
   new DebugCommand(),
   new TwitchCommand(),
   new GitHubCommand(),
+  new RankCommand(),
+  new LeaderboardCommand(),
+  new LevelRewardCommand(),
+  new LevelSettingsCommand(),
+  new ManageLevelsCommand(),
 ]
 
 const commandMap = new Map<string, Command>()

@@ -71,6 +71,7 @@ authRouter.post("/discord", async (c) => {
   const sessionToken = randomUUID()
   const redis = getRedis()
   await redis.set(`session:${sessionToken}`, discordUser.id, "EX", 86400 * 7)
+  await redis.set(`discord_token:${discordUser.id}`, accessToken, "EX", 86400 * 7)
 
   return c.json({ token: sessionToken, user: discordUser })
 })
